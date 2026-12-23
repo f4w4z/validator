@@ -17134,6 +17134,44 @@ func TestRequiredIfWithNilBytesSlice(t *testing.T) {
 		Equal(t, err, nil) // No error - Both fields have values
 	})
 }
+func TestConditionalTagsWithNilInterface(t *testing.T) {
+	type Test struct {
+		Token          any
+		Err            error
+		RequiredIf     string `validate:"required_if=Token nil"`
+		RequiredIfErr  string `validate:"required_if=Err nil"`
+		RequiredUnless string `validate:"required_unless=Token nil"`
+		ExcludedIf     string `validate:"excluded_if=Token nil"`
+		ExcludedUnless string `validate:"excluded_unless=Token nil"`
+		SkipUnless     string `validate:"skip_unless=Token nil"`
+	}
+
+	validate := New()
+
+	// nil interface matches nil
+	errs := validate.Struct(Test{ExcludedIf: "a", ExcludedUnless: "a"})
+	NotEqual(t, errs, nil)
+	Equal(t, len(errs.(ValidationErrors)), 4)
+	AssertError(t, errs, "Test.RequiredIf", "Test.RequiredIf", "RequiredIf", "RequiredIf", "required_if")
+	AssertError(t, errs, "Test.RequiredIfErr", "Test.RequiredIfErr", "RequiredIfErr", "RequiredIfErr", "required_if")
+	AssertError(t, errs, "Test.ExcludedIf", "Test.ExcludedIf", "ExcludedIf", "ExcludedIf", "excluded_if")
+	AssertError(t, errs, "Test.SkipUnless", "Test.SkipUnless", "SkipUnless", "SkipUnless", "skip_unless")
+
+	// non-nil interface does not match nil
+	errs = validate.Struct(Test{Token: "token", Err: errors.New("err"), ExcludedIf: "a", ExcludedUnless: "a"})
+	NotEqual(t, errs, nil)
+	Equal(t, len(errs.(ValidationErrors)), 2)
+	AssertError(t, errs, "Test.RequiredUnless", "Test.RequiredUnless", "RequiredUnless", "RequiredUnless", "required_unless")
+	AssertError(t, errs, "Test.ExcludedUnless", "Test.ExcludedUnless", "ExcludedUnless", "ExcludedUnless", "excluded_unless")
+
+	// nil interface does not match any other value
+	type Other struct {
+		Token      any
+		RequiredIf string `validate:"required_if=Token token"`
+	}
+	Equal(t, validate.Struct(Other{}), nil)
+}
+
 func TestRequiredIfWithMaps(t *testing.T) {
 	// Tests the behavior of required_if with maps
 	type TextOrMap struct {

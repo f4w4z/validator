@@ -2224,6 +2224,9 @@ func requireCheckFieldValue(
 		}
 		// Handle non-nil pointers
 		return requireCheckFieldValue(fl, param, value, defaultNotFoundValue)
+
+	case reflect.Interface:
+		return value == "nil" && field.IsNil()
 	}
 
 	// default reflect.String:
